@@ -2,6 +2,8 @@
 
 社内向けの日程調整Webアプリケーションです。イベントの候補日を作成して参加者に共有し、各自の出欠を○△×で回答してもらうことができます。
 
+変更履歴は [CHANGELOG.md](./CHANGELOG.md) を参照してください。
+
 ## 特徴
 
 - **ActiveDirectory連携**: Windowsログインユーザー名を自動取得し、参加者名フィールドに初期表示
@@ -87,6 +89,7 @@ chouseisan/
 ├── default.aspx       # アプリ本体（サーバーサイドC# + HTML/CSS/JS）
 ├── web.config         # ASP.NET設定（.NET 4.7、AD参照設定）
 ├── LICENSE            # MIT License（自作部分）
+├── CHANGELOG.md       # 変更履歴
 └── data/              # イベントデータ保存ディレクトリ（自動生成）
     └── evt*.json
 ```
