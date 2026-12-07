@@ -691,20 +691,53 @@
         }, "#dc3545");
     }
 
+    // 一時的なテキストエリアを選択して document.execCommand("copy") でコピーする。
+    // http接続（セキュアコンテキスト外）では navigator.clipboard が使えないための代替手段。
+    // ボタン押下などの利用者操作の中で呼ぶ必要がある。成功したときだけ true を返す。
+    function copyTextByExecCommand(text) {
+        var ta = document.createElement("textarea");
+        var active = document.activeElement;
+        var ok = false;
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        // 画面外に置く（display:none だと選択できない。16px はiOSの自動ズーム防止）
+        ta.style.cssText = "position:fixed; top:0; left:-9999px; width:1px; height:1px; padding:0; border:0; opacity:0; font-size:16px;";
+        document.body.appendChild(ta);
+        try {
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            ok = document.execCommand("copy");
+        } catch(e) {
+            ok = false;
+        }
+        document.body.removeChild(ta);
+        if(active && active.focus) { try { active.focus(); } catch(e2) {} }
+        return ok;
+    }
+
     function copyShareUrl() {
         var url = $("#share-url").text();
-        function fallback(){ window.prompt("URL:", url); }
 
-        // http接続やフォーカス喪失時は writeText が失敗するため、
-        // 反応が無いまま終わらないようフォールバックを必ず用意する
+        function onCopied() {
+            var $btn = $(".copy-btn");
+            $btn.text("コピーしました！").addClass("copied");
+            setTimeout(function(){ $btn.text("URLをコピー").removeClass("copied"); }, 2000);
+        }
+        // 自動コピーできなかった場合は成功表示を出さず、手動でコピーできるようURLを表示する
+        function onFailed() {
+            window.prompt("自動でコピーできませんでした。URLを選択してコピー（Ctrl+C）してください。", url);
+        }
+        function tryExecCommand() {
+            if(copyTextByExecCommand(url)) { onCopied(); } else { onFailed(); }
+        }
+
+        // https/localhost では Clipboard API を使う。http接続やフォーカス喪失時は
+        // 使えない・失敗するため、execCommand → 手動コピー用の表示の順に試す
         if(navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).then(function(){
-                var $btn = $(".copy-btn");
-                $btn.text("コピーしました！").addClass("copied");
-                setTimeout(function(){ $btn.text("URLをコピー").removeClass("copied"); }, 2000);
-            }, fallback);
+            navigator.clipboard.writeText(url).then(onCopied, tryExecCommand);
         } else {
-            fallback();
+            tryExecCommand();
         }
     }
 
