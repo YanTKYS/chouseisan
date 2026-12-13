@@ -405,6 +405,66 @@
         .inline-confirm p { margin: 0 0 10px; font-size: 13px; color: #856404; }
         .btn-confirm-yes, .btn-confirm-cancel { padding: 5px 14px; font-size: 13px; border: none; border-radius: 4px; cursor: pointer; color: white; margin-top: 0; }
         .btn-confirm-cancel { background: #6c757d; margin-left: 8px; }
+
+        /* ---------------------------------------------------------
+           出欠一覧・回答欄（参加者×候補日、候補日×回答の二軸表示）
+           濃紺の地に白の文字。選択した交点だけ黄に反転し、文字は濃紺にする。
+           状態は記号と文字でも示し、色だけに頼らない。
+           --------------------------------------------------------- */
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        .kiku-panel { background: #171931; color: #faf9ff; border-radius: 6px; padding: 12px; margin-top: 20px; }
+        .kiku-num { font-variant-numeric: tabular-nums; }
+
+        /* 出欠一覧 */
+        #table-container { overflow-x: auto; }
+        table.kiku-matrix { width: 100%; margin-top: 0; border-collapse: separate; border-spacing: 2px; background: #0d0e1f; color: #faf9ff; font-size: 14px; font-variant-numeric: tabular-nums; }
+        table.kiku-matrix caption { caption-side: top; text-align: left; padding: 0 2px 8px; font-weight: bold; color: #faf9ff; }
+        table.kiku-matrix th, table.kiku-matrix td { border: 0; padding: 10px 8px; background: #22254a; }
+        table.kiku-matrix thead th { background: #2c2f5c; color: #faf9ff; white-space: nowrap; min-width: 4.5em; }
+        table.kiku-matrix tbody th { background: #2c2f5c; color: #faf9ff; text-align: left; font-weight: bold; min-width: 120px; }
+        table.kiku-matrix th:first-child, table.kiku-matrix td:first-child { background: #2c2f5c; }
+        table.kiku-matrix .kiku-comment { text-align: left; min-width: 150px; }
+        table.kiku-matrix .kiku-empty { color: #c9c6ee; padding: 20px; }
+        .kiku-matrix .kiku-sym { font-weight: bold; font-size: 1.2em; }
+        .kiku-matrix .ans-ok  .kiku-sym { color: #faf9ff; }
+        .kiku-matrix .ans-tri .kiku-sym { color: #a6a0f9; }
+        .kiku-matrix .ans-ng  .kiku-sym { color: #c9c6ee; }
+        .kiku-matrix .ans-none { background: #171931; box-shadow: inset 0 0 0 1px #5a5c86; }
+        .kiku-matrix .ans-none .kiku-sym { color: #c9c6ee; font-size: 1em; }
+        table.kiku-matrix tr.kiku-total th, table.kiku-matrix tr.kiku-total td { background: #33366a; font-weight: bold; }
+        .kiku-matrix .kiku-zero { color: #c9c6ee; }
+
+        /* 回答欄：候補日ごとに独立したラジオ群 */
+        .kiku-ans { padding: 8px; }
+        .kiku-ans-head, .kiku-ans-row { display: flex; gap: 2px; align-items: stretch; }
+        .kiku-ans-head { font-size: 12px; color: #c9c6ee; padding: 0 0 4px; }
+        .kiku-ans-head span, .kiku-ans-row .kiku-ans-date { flex: 0 0 10em; }
+        .kiku-ans-head span + span { flex: 1 1 0; text-align: center; }
+        fieldset.kiku-ans-row { border: 0; margin: 0 0 2px; padding: 0; min-width: 0; }
+        .kiku-ans-row legend.kiku-ans-date { float: left; padding: 10px 8px; margin: 0 2px 0 0; box-sizing: border-box; width: 10em; background: #2c2f5c; font-weight: bold; font-variant-numeric: tabular-nums; word-break: break-all; }
+        .kiku-ans-opts { display: flex; gap: 2px; flex: 1 1 auto; }
+        label.kiku-opt { position: relative; display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 4px; margin: 0; min-width: 5em; min-height: 44px; padding: 6px 4px; box-sizing: border-box; background: #22254a; color: #faf9ff; font-weight: normal; font-size: 14px; cursor: pointer; }
+        label.kiku-opt:hover { background: #2f3263; }
+        label.kiku-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+        label.kiku-opt .kiku-opt-sym { font-weight: bold; font-size: 1.2em; }
+        label.kiku-opt .kiku-mark { display: inline-block; width: 1em; text-align: center; visibility: hidden; font-weight: bold; }
+        label.kiku-opt.is-checked { background: #ffdf79; color: #171931; font-weight: bold; }
+        label.kiku-opt.is-checked .kiku-mark { visibility: visible; }
+        /* フォーカスは選択とは別の輪郭で示す */
+        label.kiku-opt:focus-within { outline: 3px solid #faf9ff; outline-offset: -3px; box-shadow: inset 0 0 0 5px #171931; }
+        .kiku-summary { margin: 10px 2px 2px; font-size: 13px; color: #faf9ff; line-height: 1.6; }
+        .kiku-summary strong { color: #ffdf79; }
+
+        /* 狭幅：候補日を各行の見出しとして上に置き、回答3枠を横に並べる（各枠に回答名を表示） */
+        @media (max-width: 560px) {
+            body { padding: 10px; }
+            .container { padding: 16px; }
+            .kiku-ans-head { display: none; }
+            .kiku-ans-row { flex-direction: column; }
+            .kiku-ans-row legend.kiku-ans-date { float: none; width: 100%; margin: 0 0 2px; }
+            .kiku-ans-row { margin-bottom: 8px; }
+            label.kiku-opt { min-width: 0; padding: 6px 2px; gap: 2px; font-size: 13px; white-space: nowrap; }
+        }
     </style>
 </head>
 <body>
@@ -448,7 +508,7 @@
             <button class="copy-btn" onclick="copyShareUrl()">URLをコピー</button>
         </div>
 
-        <div id="table-container" style="overflow-x: auto;"></div>
+        <div id="table-container" class="kiku-panel"></div>
 
         <!-- 入力エリア -->
         <div id="input-container" class="input-area">
@@ -457,7 +517,7 @@
             <!-- AD取得した氏名を初期値に設定するための場所 -->
             <input type="text" id="my-name" placeholder="所属 氏名">
 
-            <div id="date-inputs"></div>
+            <div id="date-inputs" class="kiku-panel kiku-ans"></div>
 
             <label>コメント（任意）</label>
             <input type="text" id="my-comment" placeholder="例：午後以降なら参加可能です">
@@ -495,6 +555,11 @@
         if(currentUserDisplayName) {
             $("#my-name").val(currentUserDisplayName);
         }
+
+        // 回答の選択を変えたら、選択枠の表示と表外の控えを更新する（他の候補日の回答は変更しない）
+        $("#date-inputs").on("change", "input[type=radio]", function(){
+            syncAnswerMarks(this);
+        });
 
         var params = new URLSearchParams(window.location.search);
         var id = params.get("id");
@@ -584,38 +649,57 @@
             });
     }
 
+    // 回答値（2/1/0）の記号と意味。値の定義はサーバー側のデータ構造に従う
+    var ANSWER_DEFS = [
+        { value: 2, sym: "○", text: "参加可",   cls: "ans-ok"  },
+        { value: 1, sym: "△", text: "未定",     cls: "ans-tri" },
+        { value: 0, sym: "×", text: "参加不可", cls: "ans-ng"  }
+    ];
+    function findAnswerDef(v){
+        for(var k=0; k<ANSWER_DEFS.length; k++){ if(ANSWER_DEFS[k].value === v) return ANSWER_DEFS[k]; }
+        return null;
+    }
+
     function renderTable(data){
         var dates = data.dates || [];
         var participants = data.participants || [];
 
         var parts = [];
-        parts.push('<table><thead><tr><th style="min-width:120px;">参加者</th>');
-        dates.forEach(function(d){ parts.push('<th>' + escapeHtml(d) + '</th>'); });
-        parts.push('<th style="min-width:150px;">コメント</th></tr></thead><tbody>');
+        parts.push('<table class="kiku-matrix"><caption>出欠一覧（回答者 <span class="kiku-num">' + participants.length + '</span> 人 × 候補日 <span class="kiku-num">' + dates.length + '</span> 件）</caption>');
+        parts.push('<thead><tr><th scope="col" style="min-width:120px;">参加者</th>');
+        dates.forEach(function(d){ parts.push('<th scope="col">' + escapeHtml(d) + '</th>'); });
+        parts.push('<th scope="col" style="min-width:150px;">コメント</th></tr></thead><tbody>');
 
         if(participants.length === 0) {
             // 回答0件でも候補日を確認できるよう、表の枠は必ず表示する
-            parts.push('<tr><td colspan="' + (dates.length + 2) + '" style="color:#888; padding:20px;">まだ回答がありません。</td></tr>');
+            parts.push('<tr><td colspan="' + (dates.length + 2) + '" class="kiku-empty">まだ回答がありません。</td></tr>');
         } else {
             participants.forEach(function(p){
                 var answers = p.answers || [];
-                parts.push('<tr><td>' + escapeHtml(p.name) + '</td>');
+                parts.push('<tr><th scope="row">' + escapeHtml(p.name) + '</th>');
                 for(var i=0; i<dates.length; i++){
-                    var a = answers[i];
-                    var sym = a===2 ? "○" : (a===1 ? "△" : (a===0 ? "×" : "-"));
-                    var cls = a===2 ? "symbol-ok" : (a===1 ? "symbol-tri" : (a===0 ? "symbol-ng" : ""));
-                    parts.push('<td class="'+cls+'">' + sym + '</td>');
+                    var def = findAnswerDef(answers[i]);
+                    // 交点の名前（参加者、候補日：回答）。読み上げは行・列見出しで、マウスでは title で確認できる
+                    var label = (def ? def.sym + " " + def.text : "未回答");
+                    var title = escapeHtml(p.name + "、" + dates[i] + "：" + label);
+                    if(def) {
+                        parts.push('<td class="' + def.cls + '" title="' + title + '"><span class="kiku-sym" aria-hidden="true">' + def.sym + '</span><span class="sr-only">' + def.text + '</span></td>');
+                    } else {
+                        // 回答値が無いデータ（旧データ等）は「-」のまま、×とは別の枠で示す
+                        parts.push('<td class="ans-none" title="' + title + '"><span class="kiku-sym" aria-hidden="true">-</span><span class="sr-only">未回答</span></td>');
+                    }
                 }
-                parts.push('<td style="text-align:left;">' + escapeHtml(p.comment) + '</td></tr>');
+                parts.push('<td class="kiku-comment">' + escapeHtml(p.comment) + '</td></tr>');
             });
 
-            parts.push('<tr style="background:#ffffe0; font-weight:bold;"><td style="background:#ffffe0;">○の数</td>');
+            parts.push('<tr class="kiku-total"><th scope="row">○の数</th>');
             for(var j=0; j<dates.length; j++){
                 var count = 0;
                 participants.forEach(function(p){ if(p.answers && p.answers[j]===2) count++; });
-                parts.push('<td>' + count + '</td>');
+                parts.push('<td class="kiku-num' + (count === 0 ? ' kiku-zero' : '') + '" title="' + escapeHtml(dates[j] + "：○ " + count + "人") + '">' + count + '</td>');
             }
-            parts.push('<td>-</td></tr>');
+            // コメント列は集計の対象外
+            parts.push('<td><span aria-hidden="true">-</span><span class="sr-only">対象外</span></td></tr>');
         }
         parts.push('</tbody></table>');
         $("#table-container").html(parts.join(''));
@@ -633,17 +717,60 @@
         });
 
         var parts = [];
+        // 列見出し（各枠にも回答名を表示しているため読み上げからは除く）
+        parts.push('<div class="kiku-ans-head" aria-hidden="true"><span>候補日</span>');
+        ANSWER_DEFS.forEach(function(def){ parts.push('<span>' + def.sym + ' ' + def.text + '</span>'); });
+        parts.push('</div>');
+
         dates.forEach(function(d, idx){
             var val = (myAnswers && myAnswers[idx] !== undefined) ? myAnswers[idx] : 2;
-            parts.push('<div style="margin-top:10px; border-bottom:1px dotted #ccc; padding-bottom:5px;">');
-            parts.push('<span style="font-weight:bold;">' + escapeHtml(d) + '</span><br>');
-            parts.push('<label style="display:inline-block; margin-right:15px; cursor:pointer;"><input type="radio" name="ans_'+idx+'" value="2"' + (val===2?' checked':'') + '> <span class="symbol-ok">○</span></label> ');
-            parts.push('<label style="display:inline-block; margin-right:15px; cursor:pointer;"><input type="radio" name="ans_'+idx+'" value="1"' + (val===1?' checked':'') + '> <span class="symbol-tri">△</span></label> ');
-            parts.push('<label style="display:inline-block; margin-right:15px; cursor:pointer;"><input type="radio" name="ans_'+idx+'" value="0"' + (val===0?' checked':'') + '> <span class="symbol-ng">×</span></label>');
-            parts.push('</div>');
+            // 候補日ごとに独立したラジオ群（name="ans_{候補日番号}"）。値は従来どおり 2/1/0
+            parts.push('<fieldset class="kiku-ans-row"><legend class="kiku-ans-date">' + escapeHtml(d) + '</legend><div class="kiku-ans-opts">');
+            ANSWER_DEFS.forEach(function(def){
+                var checked = (val === def.value);
+                parts.push('<label class="kiku-opt' + (checked ? ' is-checked' : '') + '">'
+                    + '<input type="radio" name="ans_' + idx + '" value="' + def.value + '"' + (checked ? ' checked' : '') + '>'
+                    + '<span class="kiku-mark" aria-hidden="true">✓</span>'
+                    + '<span class="sr-only">' + escapeHtml(d) + '、</span>'
+                    + '<span class="kiku-opt-sym" aria-hidden="true">' + def.sym + '</span>'
+                    + '<span class="kiku-opt-txt">' + def.text + '</span></label>');
+            });
+            parts.push('</div></fieldset>');
         });
+        // 表の外の控え（選択中の件数と、直前に選んだ交点）
+        parts.push('<p id="ans-summary" class="kiku-summary"></p>');
         $("#date-inputs").html(parts.join(''));
         if (myComment !== null) $("#my-comment").val(myComment);
+        updateAnswerSummary(null);
+    }
+
+    // 選択枠の表示（黄の反転と✓）を同じ候補日のラジオ群の中だけで付け替える
+    function syncAnswerMarks(radio){
+        $('#date-inputs input[name="' + radio.name + '"]').each(function(){
+            $(this).closest("label.kiku-opt").toggleClass("is-checked", this.checked);
+        });
+        updateAnswerSummary(radio);
+    }
+
+    function updateAnswerSummary(changedRadio){
+        var dates = (eventData && eventData.dates) || [];
+        var counts = {};
+        ANSWER_DEFS.forEach(function(def){ counts[def.value] = 0; });
+        for(var i=0; i<dates.length; i++){
+            var v = $('#date-inputs input[name="ans_'+i+'"]:checked').val();
+            if(v !== undefined) counts[parseInt(v, 10)]++;
+        }
+        var html = '選択中：' + ANSWER_DEFS.map(function(def){
+            return def.sym + ' ' + def.text + ' <span class="kiku-num">' + counts[def.value] + '</span>件';
+        }).join('・');
+        if(changedRadio && changedRadio.checked){
+            var idx = parseInt(changedRadio.name.replace("ans_", ""), 10);
+            var def = findAnswerDef(parseInt(changedRadio.value, 10));
+            if(def && dates[idx] !== undefined){
+                html += '<br>直前の変更：<strong>' + escapeHtml(dates[idx]) + '、' + def.sym + ' ' + def.text + '</strong>（登録するまで保存されません）';
+            }
+        }
+        $("#ans-summary").html(html);
     }
 
     function submitAnswer(){
