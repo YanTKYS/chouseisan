@@ -770,7 +770,7 @@
                 var checked = (val === def.value);
                 parts.push('<label class="kiku-opt' + (checked ? ' is-checked' : '') + '">'
                     + '<input type="radio" name="ans_' + idx + '" value="' + def.value + '"' + (checked ? ' checked' : '') + '>'
-                    + '<span class="kiku-mark" aria-hidden="true">✓</span>'
+                    + '<span class="kiku-mark" aria-hidden="true">&#10003;</span>'
                     + '<span class="sr-only">' + escapeHtml(d) + '、</span>'
                     + '<span class="kiku-opt-sym" aria-hidden="true">' + def.sym + '</span>'
                     + '<span class="kiku-opt-txt">' + def.text + '</span></label>');
@@ -784,7 +784,7 @@
         updateAnswerSummary(null);
     }
 
-    // 選択枠の表示（黄の反転と✓）を同じ候補日のラジオ群の中だけで付け替える
+    // 選択枠の表示（黄の反転とチェックマーク）を同じ候補日のラジオ群の中だけで付け替える
     function syncAnswerMarks(radio){
         $('#date-inputs input[name="' + radio.name + '"]').each(function(){
             $(this).closest("label.kiku-opt").toggleClass("is-checked", this.checked);
