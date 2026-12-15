@@ -23,6 +23,8 @@
 
     private static readonly Regex EventIdPattern = new Regex(@"^evt[0-9a-f]{32}$");
 
+    private const int OrganizerCommentMaxLength = 1000;
+
     private const string DataDirVirtualPath = "../chouseisan/data/";
 
     // =============================================================================
@@ -32,6 +34,9 @@
     {
         public string id { get; set; }
         public string title { get; set; }
+        // 主催者コメント（イベント単位の補足説明）。参加者ごとの Participant.comment とは別。
+        // 未入力、またはこの項目が無い既存データでは null。
+        public string organizerComment { get; set; }
         public bool locked { get; set; }
         public List<string> dates { get; set; }
         public List<Participant> participants { get; set; }
@@ -157,11 +162,14 @@
         List<string> dates = ParseDates(Request["dates"]);
         if (dates.Count == 0) throw new AppException("候補日程を入力してください。");
 
+        string organizerComment = ParseOrganizerComment(Request["organizerComment"]);
+
         string eventId = "evt" + Guid.NewGuid().ToString("N");
         var newEvent = new EventData
         {
             id = eventId,
             title = title.Trim(),
+            organizerComment = organizerComment,
             locked = false,
             dates = dates,
             participants = new List<Participant>(),
@@ -188,6 +196,7 @@
         {
             id = eventData.id,
             title = eventData.title,
+            organizerComment = eventData.organizerComment,
             locked = eventData.locked,
             dates = eventData.dates,
             participants = eventData.participants,
@@ -272,6 +281,17 @@
             if (date.Length > 0) dates.Add(date);
         }
         return dates;
+    }
+
+    // 主催者コメント：改行は保持し、前後の空白を除く。未入力・空白のみは null（保存しない）。
+    private static string ParseOrganizerComment(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        string comment = raw.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        if (comment.Length > OrganizerCommentMaxLength)
+            throw new AppException("主催者コメントは" + OrganizerCommentMaxLength + "文字以内で入力してください。");
+        return comment;
     }
 
     private static List<int> ParseAnswers(string rawAnswers, int expectedCount)
@@ -394,6 +414,9 @@
         .copy-btn { margin-top: 6px; padding: 4px 12px; font-size: 12px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
         .copy-btn:hover { background: #0056b3; }
         .copy-btn.copied { background: #28a745; }
+        .organizer-comment { background: #f8f9fa; border-left: 4px solid #007bff; border-radius: 4px; padding: 10px 14px; margin: 0 0 20px; }
+        .organizer-comment-title { font-size: 13px; font-weight: bold; color: #495057; margin-bottom: 4px; }
+        .organizer-comment-body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
         .locked-banner { background: #495057; color: white; padding: 12px 18px; border-radius: 4px; margin: 0 0 20px; font-weight: bold; text-align: center; font-size: 15px; }
 
         th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; }
@@ -491,6 +514,9 @@
         <label>イベント名</label>
         <input type="text" id="new-title" placeholder="例：第3回DX推進会議">
 
+        <label>主催者コメント（任意）</label>
+        <textarea id="new-organizer-comment" rows="3" maxlength="1000" placeholder="例：師走の忙しい時期にすみません。ご都合のよい日程を回答してください。"></textarea>
+
         <label>候補日程（1行に1つ入力）</label>
         <textarea id="new-dates" rows="6" placeholder="5/20 10:00&#13;&#10;5/20 13:00&#13;&#10;5/21 10:00"></textarea>
 
@@ -500,6 +526,10 @@
     <!-- 調整・閲覧画面 -->
     <div id="schedule-view" class="hidden">
         <h2 id="evt-title">イベント名</h2>
+        <div id="organizer-comment" class="organizer-comment hidden">
+            <div class="organizer-comment-title">主催者からのコメント</div>
+            <div id="organizer-comment-body" class="organizer-comment-body"></div>
+        </div>
         <div id="locked-banner" class="locked-banner hidden">このイベントは確定済みのため、回答を締め切っています</div>
 
         <div style="margin-bottom: 20px;">
@@ -594,7 +624,7 @@
         if(!title || !dates) { showToast("イベント名と日程を入力してください"); return; }
 
         var $btn = $("#btn-create").prop("disabled", true);
-        apiPost("create", { title: title, dates: dates }, function(res){
+        apiPost("create", { title: title, organizerComment: $("#new-organizer-comment").val(), dates: dates }, function(res){
             window.location.href = "default.aspx?id=" + encodeURIComponent(res.id);
         }).always(function(){ $btn.prop("disabled", false); });
     }
@@ -614,6 +644,16 @@
                 $("#schedule-view").removeClass("hidden");
 
                 $("#evt-title").text(data.title);
+                // 主催者コメント：テキストとして表示する（HTMLとして解釈させない）。
+                // 空・空白のみ、または項目が無い既存イベントでは表示領域ごと隠す。
+                var organizerComment = (typeof data.organizerComment === "string") ? $.trim(data.organizerComment) : "";
+                if(organizerComment) {
+                    $("#organizer-comment-body").text(organizerComment);
+                    $("#organizer-comment").removeClass("hidden");
+                } else {
+                    $("#organizer-comment-body").text("");
+                    $("#organizer-comment").addClass("hidden");
+                }
                 document.title = data.title + " - 調整さん";
                 $("#share-url").text(window.location.href);
                 renderTable(data);
