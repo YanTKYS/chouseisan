@@ -125,6 +125,7 @@
                 case "load":   WriteJson(LoadEvent());   break;
                 case "update": WriteJson(UpdateAnswer()); break;
                 case "lock":   WriteJson(LockEvent());   break;
+                case "unlock": WriteJson(UnlockEvent()); break;
                 case "delete": WriteJson(DeleteEvent()); break;
                 default: throw new AppException("不正なリクエストです。");
             }
@@ -145,7 +146,7 @@
 
     private void RequireHttpMethod(string mode)
     {
-        bool requiresPost = (mode == "create" || mode == "update" || mode == "lock" || mode == "delete");
+        bool requiresPost = (mode == "create" || mode == "update" || mode == "lock" || mode == "unlock" || mode == "delete");
         bool requiresGet  = (mode == "load");
         if (requiresPost && Request.HttpMethod != "POST") throw new AppException("Method Not Allowed.");
         if (requiresGet  && Request.HttpMethod != "GET")  throw new AppException("Method Not Allowed.");
@@ -249,6 +250,24 @@
             if (!eventData.locked)
             {
                 eventData.locked = true;
+                SaveJson(path, eventData);
+            }
+        }
+        return new { status = "ok" };
+    }
+
+    // 締め切りの解除（回答受付の再開）。締め切りと同じく作成者のみ実行できる。
+    // 受付中のイベントに対しては何も変更しない（エラーにもしない）。
+    private object UnlockEvent()
+    {
+        string path = GetEventPath(Request["id"]);
+        lock (DataFileLock)
+        {
+            EventData eventData = ReadEvent(path);
+            RequireOwner(eventData);
+            if (eventData.locked)
+            {
+                eventData.locked = false;
                 SaveJson(path, eventData);
             }
         }
@@ -397,6 +416,7 @@
 
         .btn-primary { background: #007bff; }
         .btn-lock { background: #28a745; margin-left: 10px; font-size: 14px; padding: 8px 16px; }
+        .btn-unlock { background: #17a2b8; margin-left: 10px; font-size: 14px; padding: 8px 16px; }
         .btn-delete { background: #dc3545; margin-left: 10px; font-size: 14px; padding: 8px 16px; }
 
         .admin-area { margin-top: 50px; padding-top: 20px; border-top: 1px dashed #ddd; text-align: right; }
@@ -499,6 +519,7 @@
         <div class="admin-area hidden" id="admin-controls">
             <span style="font-size:0.9em; color:#666;">管理者メニュー：</span>
             <button class="btn-lock" onclick="execLockEvent()">確定して締め切る</button>
+            <button class="btn-unlock" onclick="execUnlockEvent()">回答受付を再開する</button>
             <button class="btn-delete" onclick="execDeleteEvent()">削除する</button>
             <div id="inline-confirm" class="inline-confirm hidden">
                 <p id="inline-confirm-msg"></p>
@@ -609,10 +630,13 @@
 
                 if(data.isOwner) {
                     $("#admin-controls").removeClass("hidden");
+                    // 受付中は「締め切る」、締め切り済みは「再開する」だけを表示する
                     if(data.locked) {
                         $(".btn-lock").hide();
+                        $(".btn-unlock").show();
                     } else {
                         $(".btn-lock").show();
+                        $(".btn-unlock").hide();
                     }
                 } else {
                     $("#admin-controls").addClass("hidden");
@@ -714,7 +738,7 @@
 
     function execLockEvent() {
         showConfirm("本当に締め切りますか？締め切ると、これ以上回答を追加できなくなります。", function(){
-            var $btns = $(".btn-lock, .btn-delete").prop("disabled", true);
+            var $btns = $(".btn-lock, .btn-unlock, .btn-delete").prop("disabled", true);
             apiPost("lock", { id: currentEventId }, function(){
                 loadEvent(currentEventId);
                 showToast("締め切りました。");
@@ -722,9 +746,19 @@
         }, "#28a745");
     }
 
+    function execUnlockEvent() {
+        showConfirm("締め切りを解除して、回答受付を再開しますか？再開すると、参加者が再び回答を登録・変更できるようになります。", function(){
+            var $btns = $(".btn-lock, .btn-unlock, .btn-delete").prop("disabled", true);
+            apiPost("unlock", { id: currentEventId }, function(){
+                loadEvent(currentEventId);
+                showToast("回答受付を再開しました。");
+            }).always(function(){ $btns.prop("disabled", false); });
+        }, "#28a745");
+    }
+
     function execDeleteEvent() {
         showConfirm("本当に削除しますか？この操作は取り消せません。", function(){
-            var $btns = $(".btn-lock, .btn-delete").prop("disabled", true);
+            var $btns = $(".btn-lock, .btn-unlock, .btn-delete").prop("disabled", true);
             apiPost("delete", { id: currentEventId }, function(){
                 window.location.href = "default.aspx";
             }).always(function(){ $btns.prop("disabled", false); });
