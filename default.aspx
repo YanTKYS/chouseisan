@@ -427,6 +427,11 @@
         .symbol-ok { color: #d9534f; font-weight: bold; font-size: 1.2em; }
         .symbol-tri { color: #f0ad4e; font-weight: bold; font-size: 1.2em; }
         .symbol-ng { color: #0275d8; font-weight: bold; font-size: 1.2em; }
+        /* 集計行：上段に○（大きめ・太字）、下段に△・×（やや小さく横並び）。淡黄色の背景で読めるよう△は濃い橙にする */
+        .tally-main { color: #d9534f; font-weight: bold; font-size: 1.4em; line-height: 1.3; white-space: nowrap; }
+        .tally-sub { font-size: 13px; font-weight: bold; line-height: 1.4; white-space: nowrap; }
+        .tally-sub .tally-tri { color: #b35c00; }
+        .tally-sub .tally-ng { color: #0275d8; margin-left: 0.5em; }
 
         .hidden { display: none; }
         .input-area { background: #eef2f7; padding: 20px; border-radius: 6px; margin-top: 30px; }
@@ -673,11 +678,19 @@
                 parts.push('<td style="text-align:left;">' + escapeHtml(p.comment) + '</td></tr>');
             });
 
-            parts.push('<tr style="background:#ffffe0; font-weight:bold;"><td style="background:#ffffe0;">○の数</td>');
+            // 集計行は1行のまま、候補日ごとに○・△・×の人数を2段で表示する。
+            // 回答値 2=○、1=△、0=× だけを数え、未回答・欠損・不正値はどれにも数えない。
+            parts.push('<tr style="background:#ffffe0; font-weight:bold;"><td style="background:#ffffe0;">集計</td>');
             for(var j=0; j<dates.length; j++){
-                var count = 0;
-                participants.forEach(function(p){ if(p.answers && p.answers[j]===2) count++; });
-                parts.push('<td>' + count + '</td>');
+                var cntOk = 0, cntTri = 0, cntNg = 0;
+                participants.forEach(function(p){
+                    var v = p.answers ? p.answers[j] : undefined;
+                    if(v === 2) cntOk++;
+                    else if(v === 1) cntTri++;
+                    else if(v === 0) cntNg++;
+                });
+                parts.push('<td><div class="tally-main">○ ' + cntOk + '</div>'
+                    + '<div class="tally-sub"><span class="tally-tri">△ ' + cntTri + '</span> <span class="tally-ng">× ' + cntNg + '</span></div></td>');
             }
             parts.push('<td>-</td></tr>');
         }
