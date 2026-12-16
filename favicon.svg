@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 調整さん favicon の編集用ソース。favicon.ico はこの図形と同じ寸法で作成している。
+     Copyright (c) 2026 YanTKYS. Licensed under the MIT License; see the LICENSE file. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="12" fill="#007bff"/>
+  <path d="M10 24V19a5 5 0 0 1 5-5h34a5 5 0 0 1 5 5v5z" fill="#bcd9ff"/>
+  <path d="M10 24h44v25a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5z" fill="#fff"/>
+  <rect x="19" y="8" width="6" height="11" rx="3" fill="#fff"/>
+  <rect x="39" y="8" width="6" height="11" rx="3" fill="#fff"/>
+  <path d="M20 38l8 8 16-17" fill="none" stroke="#007bff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
