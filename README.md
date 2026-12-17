@@ -2,7 +2,7 @@
 
 社内向けの日程調整Webアプリケーションです。イベントの候補日を作成して参加者に共有し、各自の出欠を○△×で回答してもらうことができます。
 
-変更履歴は [CHANGELOG.md](./CHANGELOG.md) を参照してください。
+変更履歴は [CHANGELOG.md](./CHANGELOG.md) を、開発時のルール（文字コード等）は [AGENTS.md](./AGENTS.md) を参照してください。
 
 ## 特徴
 
@@ -94,8 +94,11 @@
 chouseisan/
 ├── default.aspx       # アプリ本体（サーバーサイドC# + HTML/CSS/JS）
 ├── web.config         # ASP.NET設定（.NET 4.7、AD参照設定）
+├── favicon.ico        # ブラウザタブ用アイコン（16/32/48px。default.aspxと同じ場所に配置。文字コード変換しない）
+├── favicon.svg        # faviconの編集用ソース（配置不要）
 ├── LICENSE            # MIT License（自作部分）
 ├── CHANGELOG.md       # 変更履歴
+├── AGENTS.md          # 開発時のルール（エージェント向け。配置不要）
 └── data/              # イベントデータ保存ディレクトリ（自動生成）
     └── evt*.json
 ```
@@ -108,7 +111,7 @@ chouseisan/
 - Windows認証が有効なActive Directory環境（任意）
 
 ### 手順
-1. IISのサイトディレクトリにファイルを配置
+1. IISのサイトディレクトリにファイルを配置（`default.aspx` と同じ場所に `favicon.ico` も置いてください。`favicon.ico` はバイナリのため、Shift-JIS変換せずそのままコピーします。`AGENTS.md` と `favicon.svg` は配置不要です）
 2. `data/` ディレクトリへの書き込み権限をIISアプリプールユーザーに付与
 3. `web.config` の設定を環境に合わせて調整
 4. Windows認証を使用する場合は IIS の認証設定で「Windows 認証」を有効化
@@ -168,6 +171,8 @@ $content = Get-Content $src -Encoding UTF8 -Raw
 - `web.config`
 - `README.md`
 - `LICENSE`
+- `AGENTS.md`
+- `favicon.ico`、`favicon.svg`（自作のアイコン。外部の素材・ロゴ・フォントは使用していません）
 
 `default.aspx` と `web.config` の冒頭には著作権表示とライセンスの参照を記載しています。`default.aspx` はサーバー側コメント（`<%-- --%>`）、`web.config` はXMLコメントを用いており、実行結果・ブラウザへの出力・設定内容には影響しません。
 
