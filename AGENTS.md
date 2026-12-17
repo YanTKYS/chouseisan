@@ -5,7 +5,7 @@
 ## 文字コード（最重要）
 
 - リポジトリはUTF-8で管理します。IISへ配置する際に `default.aspx` をShift-JIS（Windows CP932）へ変換する既存の運用は変更しません（手順はREADME参照）。
-- `default.aspx` のソース全体（UI文言、コメント、CSS、JavaScript、C#）に、CP932で表現できない文字を直接書かないでください。必要な記号は、HTMLなら数値文字参照（例：`&#10003;`）、JavaScript／C#の文字列ならASCIIのエスケープ（例：`✓`）を使います。過去にU+2713（✓）でShift-JIS変換時に文字化けした不具合があります（Issue #40、PR #41）。
+- `default.aspx` のソース全体（UI文言、コメント、CSS、JavaScript、C#）に、CP932で表現できない文字を直接書かないでください。必要な記号は、HTMLなら数値文字参照（例：`&#10003;`）、JavaScript／C#の文字列ならASCIIのエスケープ（例：`\u2713`）を使います。過去にU+2713（✓）でShift-JIS変換時に文字化けした不具合があります（Issue #40、PR #41）。
 - `default.aspx` を変更したら、置換なしの厳密なCP932エンコードを確認し、結果をPRに簡潔に書きます。例：
   ```
   python3 -c "s=open('default.aspx',encoding='utf-8').read(); b=s.encode('cp932'); assert b.decode('cp932')==s; print('cp932 ok')"
