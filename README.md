@@ -94,11 +94,12 @@
 chouseisan/
 ├── default.aspx       # アプリ本体（サーバーサイドC# + HTML/CSS/JS）
 ├── web.config         # ASP.NET設定（.NET 4.7、AD参照設定）
-├── favicon.ico        # ブラウザタブ用アイコン（16/32/48px。default.aspxと同じ場所に配置。文字コード変換しない）
+├── favicon.ico        # ブラウザタブ用アイコン（16/32/48px。default.aspxと同じ場所に配置）
 ├── favicon.svg        # faviconの編集用ソース（配置不要）
 ├── LICENSE            # MIT License（自作部分）
 ├── CHANGELOG.md       # 変更履歴
 ├── AGENTS.md          # 開発時のルール（エージェント向け。配置不要）
+├── .editorconfig      # エディタの文字コード設定（配置不要）
 └── data/              # イベントデータ保存ディレクトリ（自動生成）
     └── evt*.json
 ```
@@ -111,7 +112,7 @@ chouseisan/
 - Windows認証が有効なActive Directory環境（任意）
 
 ### 手順
-1. IISのサイトディレクトリにファイルを配置（`default.aspx` と同じ場所に `favicon.ico` も置いてください。`favicon.ico` はバイナリのため、Shift-JIS変換せずそのままコピーします。`AGENTS.md` と `favicon.svg` は配置不要です）
+1. IISのサイトディレクトリにファイルを配置（`default.aspx` と同じ場所に `favicon.ico` も置いてください。ファイルは文字コード変換せず、GitHubから取得したままコピーします。`AGENTS.md`・`.editorconfig`・`favicon.svg` は配置不要です）
 2. `data/` ディレクトリへの書き込み権限をIISアプリプールユーザーに付与
 3. `web.config` の設定を環境に合わせて調整
 4. Windows認証を使用する場合は IIS の認証設定で「Windows 認証」を有効化
@@ -121,38 +122,11 @@ chouseisan/
 
 ## 文字コードに関する運用注意事項
 
-### リポジトリと動作環境の文字コード
-
-| 場所 | 文字コード |
-|------|-----------|
-| このリポジトリ | UTF-8 |
-| IIS動作環境 | Shift-JIS |
-
-リポジトリ上のファイルはUTF-8で管理されています。IIS環境ではShift-JISが必要なため、**デプロイ前に管理者がファイルをShift-JISに変換**してください。
-
-### 変換手順（PowerShell）
-
-```powershell
-$src  = "default.aspx"        # UTF-8のファイル
-$dest = "default_sjis.aspx"   # 変換後ファイル（IISに配置するもの）
-
-$content = Get-Content $src -Encoding UTF8 -Raw
-[System.IO.File]::WriteAllText(
-    (Resolve-Path $dest).Path,
-    $content,
-    [System.Text.Encoding]::GetEncoding("shift_jis")
-)
-```
-
-または `web.config` を変更して対応する方法もあります（後述）。
-
-### web.config でUTF-8のまま動作させる場合（代替案）
-
-`web.config` の `<system.web>` に以下を追加するとIISがUTF-8として処理します。ただし動作確認が必要です。
-
-```xml
-<globalization fileEncoding="utf-8" requestEncoding="utf-8" responseEncoding="utf-8" />
-```
+- リポジトリのファイルはUTF-8で管理しています。`default.aspx` は **UTF-8（BOM付き）** で保存されています（先頭3バイトが `EF BB BF`。`.editorconfig` で指定）。
+- GitHubから取得した `default.aspx` を、**文字コードを変換せず**そのままIISへ配置してください。Shift-JISへの変換は不要です（従来の変換手順は廃止しました）。
+- 管理者による実機確認で、BOM付きUTF-8の `default.aspx` を、既存の `web.config` のまま配置して正常に動作することを確認しています。`web.config` へのUTF-8用の `globalization` 設定の追加は不要です（その設定とUTF-8版の `default.aspx` を同時に配置した際にHTTP 500となった事例があるため、追加しないでください）。
+- `default.aspx` を編集・保存し直す場合は、BOM付きUTF-8を維持してください（BOMがないと、実機で確認した方式と異なる扱いになるおそれがあります）。
+- 過去にShift-JISへ変換した `default.aspx` を配置済みの場合は、UTF-8（BOM付き）版に置き換えてください。
 
 ## 注意事項
 
@@ -172,6 +146,7 @@ $content = Get-Content $src -Encoding UTF8 -Raw
 - `README.md`
 - `LICENSE`
 - `AGENTS.md`
+- `.editorconfig`
 - `favicon.ico`、`favicon.svg`（自作のアイコン。外部の素材・ロゴ・フォントは使用していません）
 
 `default.aspx` と `web.config` の冒頭には著作権表示とライセンスの参照を記載しています。`default.aspx` はサーバー側コメント（`<%-- --%>`）、`web.config` はXMLコメントを用いており、実行結果・ブラウザへの出力・設定内容には影響しません。
@@ -195,4 +170,4 @@ jQueryのファイル先頭に記載されたライセンス表示は削除・�
 
 ### IISへの配置時の注意
 
-IISへファイルをコピーして運用する場合も、MIT Licenseの条件に従い、著作権表示とライセンス文を保持してください。具体的には、`default.aspx` と `web.config` を配置する際に `LICENSE` ファイルも同じ配置先（またはそれに付属する資料）へコピーし、再配布する場合は `LICENSE` を同梱してください。Shift-JISへ変換する場合も、ファイル冒頭のコメントはASCII文字のみのため、そのまま維持されます。
+IISへファイルをコピーして運用する場合も、MIT Licenseの条件に従い、著作権表示とライセンス文を保持してください。具体的には、`default.aspx` と `web.config` を配置する際に `LICENSE` ファイルも同じ配置先（またはそれに付属する資料）へコピーし、再配布する場合は `LICENSE` を同梱してください。
