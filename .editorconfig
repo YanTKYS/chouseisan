@@ -1,0 +1,12 @@
+# 文字コードの指定。ソースはUTF-8で管理し、ASPXはBOM付きUTF-8で保存する（配置時に変換しない）。
+root = true
+
+[*]
+charset = utf-8
+
+[*.aspx]
+charset = utf-8-bom
+
+# バイナリは変換しない
+[*.ico]
+charset = unset
