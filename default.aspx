@@ -440,6 +440,10 @@
         .copy-btn { margin-top: 6px; padding: 4px 12px; font-size: 12px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
         .copy-btn:hover { background: #0056b3; }
         .copy-btn.copied { background: #28a745; }
+        .copy-btn + .copy-btn { margin-left: 6px; }
+        .copy-fallback { margin-top: 10px; }
+        .copy-fallback p { margin: 0; font-size: 13px; color: #856404; }
+        .copy-fallback textarea { font-size: 14px; line-height: 1.5; background: #fff; }
         .organizer-comment { background: #f8f9fa; border-left: 4px solid #007bff; border-radius: 4px; padding: 10px 14px; margin: 0 0 20px; }
         .organizer-comment-title { font-size: 13px; font-weight: bold; color: #495057; margin-bottom: 4px; }
         .organizer-comment-body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
@@ -501,7 +505,14 @@
         <div style="margin-bottom: 20px;">
             <span style="font-size:14px; font-weight:bold;">共有用URL：</span>
             <div id="share-url" class="share-url-box"></div>
-            <button class="copy-btn" onclick="copyShareUrl()">URLをコピー</button>
+            <button class="copy-btn" data-label="URLをコピー" onclick="copyShareUrl(this)">URLをコピー</button>
+            <button class="copy-btn" data-label="URLと概要をコピー" onclick="copyShareSummary(this)">URLと概要をコピー</button>
+            <!-- 概要を自動コピーできなかった場合の手動コピー用（複数行の全文を選択できるようにする） -->
+            <div id="summary-fallback" class="copy-fallback hidden">
+                <p>自動でコピーできませんでした。下の文面を選択してコピー（Ctrl+C）してください。</p>
+                <textarea id="summary-fallback-text" rows="8" readonly></textarea>
+                <button class="copy-btn" onclick="hideSummaryFallback()">閉じる</button>
+            </div>
         </div>
 
         <div id="table-container" style="overflow-x: auto;"></div>
@@ -804,29 +815,67 @@
         return ok;
     }
 
-    function copyShareUrl() {
-        var url = $("#share-url").text();
+    // 押したボタンだけに「コピーしました！」を表示し、一定時間後にそのボタン固有のラベル（data-label）へ戻す
+    function showCopied($btn) {
+        var label = $btn.data("label");
+        var timer = $btn.data("copiedTimer");
+        if(timer) clearTimeout(timer);
+        $btn.text("コピーしました！").addClass("copied");
+        $btn.data("copiedTimer", setTimeout(function(){ $btn.text(label).removeClass("copied"); }, 2000));
+    }
 
-        function onCopied() {
-            var $btn = $(".copy-btn");
-            $btn.text("コピーしました！").addClass("copied");
-            setTimeout(function(){ $btn.text("URLをコピー").removeClass("copied"); }, 2000);
-        }
-        // 自動コピーできなかった場合は成功表示を出さず、手動でコピーできるようURLを表示する
-        function onFailed() {
-            window.prompt("自動でコピーできませんでした。URLを選択してコピー（Ctrl+C）してください。", url);
-        }
+    // https/localhost では Clipboard API を使う。http接続やフォーカス喪失時は
+    // 使えない・失敗するため、execCommand → 手動コピー用の表示（onFailed）の順に試す。
+    // 実際にコピーできたときだけ成功表示を出す。
+    function copyText(text, $btn, onFailed) {
+        function onCopied() { showCopied($btn); }
         function tryExecCommand() {
-            if(copyTextByExecCommand(url)) { onCopied(); } else { onFailed(); }
+            if(copyTextByExecCommand(text)) { onCopied(); } else { onFailed(); }
         }
-
-        // https/localhost では Clipboard API を使う。http接続やフォーカス喪失時は
-        // 使えない・失敗するため、execCommand → 手動コピー用の表示の順に試す
         if(navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).then(onCopied, tryExecCommand);
+            navigator.clipboard.writeText(text).then(onCopied, tryExecCommand);
         } else {
             tryExecCommand();
         }
+    }
+
+    function copyShareUrl(btn) {
+        var url = $("#share-url").text();
+        // 自動コピーできなかった場合は成功表示を出さず、手動でコピーできるようURLを表示する
+        copyText(url, $(btn), function(){
+            window.prompt("自動でコピーできませんでした。URLを選択してコピー（Ctrl+C）してください。", url);
+        });
+    }
+
+    // 共有URLとイベント概要（イベント名・主催者コメント・注意書き）をプレーンテキストにする。
+    // 候補日・参加者名・回答・参加者コメントは含めない。主催者コメントが無ければ、その部分と区切りの空行を省く。
+    function buildShareSummary(url) {
+        var title = (eventData && typeof eventData.title === "string") ? eventData.title : "";
+        var comment = (eventData && typeof eventData.organizerComment === "string") ? $.trim(eventData.organizerComment) : "";
+        var lines = ["【日程調整】" + title, ""];
+        if(comment) {
+            lines.push(comment, "");
+        }
+        lines.push(url, "", "※庁内ネットワーク環境から共有URLを開き、ご回答ください。");
+        return lines.join("\n");
+    }
+
+    function copyShareSummary(btn) {
+        var text = buildShareSummary($("#share-url").text());
+        hideSummaryFallback();
+        // 自動コピーできなかった場合は成功表示を出さず、複数行の全文を選択できるtextareaで表示する
+        copyText(text, $(btn), function(){
+            $("#summary-fallback-text").val(text);
+            $("#summary-fallback").removeClass("hidden");
+            var ta = document.getElementById("summary-fallback-text");
+            ta.focus();
+            ta.select();
+        });
+    }
+
+    function hideSummaryFallback() {
+        $("#summary-fallback").addClass("hidden");
+        $("#summary-fallback-text").val("");
     }
 
     var toastTimer = null;
