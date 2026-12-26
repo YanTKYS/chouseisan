@@ -150,6 +150,11 @@
         bool requiresGet  = (mode == "load");
         if (requiresPost && Request.HttpMethod != "POST") throw new AppException("Method Not Allowed.");
         if (requiresGet  && Request.HttpMethod != "GET")  throw new AppException("Method Not Allowed.");
+
+        // CSRF対策：更新・管理操作は、画面のAJAX（jQueryの同一オリジン通信）が自動で付けるヘッダーを必須とする。
+        // 他サイトのフォーム送信では付与できず、別オリジンのスクリプトからはCORSの許可がない限り送信できない。
+        if (requiresPost && Request.Headers["X-Requested-With"] != "XMLHttpRequest")
+            throw new AppException("不正なリクエストです。");
     }
 
     // ---------------------------------------------------------
@@ -180,7 +185,7 @@
         string path = GetEventPath(eventId);
         lock (DataFileLock)
         {
-            SaveJson(path, newEvent);
+            CreateJson(path, newEvent);
         }
         return new { status = "ok", id = eventId };
     }
@@ -235,7 +240,7 @@
                 eventData.participants.Add(new Participant { name = name, answers = answers, comment = comment });
             }
 
-            SaveJson(path, eventData);
+            ReplaceJson(path, eventData);
         }
         return new { status = "ok" };
     }
@@ -250,7 +255,7 @@
             if (!eventData.locked)
             {
                 eventData.locked = true;
-                SaveJson(path, eventData);
+                ReplaceJson(path, eventData);
             }
         }
         return new { status = "ok" };
@@ -268,7 +273,7 @@
             if (eventData.locked)
             {
                 eventData.locked = false;
-                SaveJson(path, eventData);
+                ReplaceJson(path, eventData);
             }
         }
         return new { status = "ok" };
@@ -355,9 +360,67 @@
         return eventData;
     }
 
-    private static void SaveJson(string path, object data)
+    // 新規イベントを保存する。一時ファイルへ書き終えてから正式なファイル名にする（同名があれば失敗する）。
+    private static void CreateJson(string path, object data)
+    {
+        string tempPath = NewWorkPath(path, ".tmp");
+        try
+        {
+            WriteJsonFile(tempPath, data);
+            File.Move(tempPath, path);
+        }
+        finally
+        {
+            TryDeleteFile(tempPath);
+        }
+    }
+
+    // 既存イベントを保存する。一時ファイルへ書き終えてから置き換えるため、途中で失敗しても元のデータが残る。
+    // 対象が既に無い場合は失敗させる（新規作成や直接上書きに切り替えない）。
+    private static void ReplaceJson(string path, object data)
+    {
+        string tempPath = NewWorkPath(path, ".tmp");
+        // 退避先を指定しないと、置換の失敗のしかたによっては元のファイルが失われるため、必ず指定する。
+        string backupPath = NewWorkPath(path, ".bak");
+        try
+        {
+            WriteJsonFile(tempPath, data);
+            // 第4引数 true：ACL等の引き継ぎに失敗しただけでは、保存を失敗にしない。
+            File.Replace(tempPath, path, backupPath, true);
+        }
+        catch
+        {
+            // 元のファイルが退避されたまま置換に失敗した場合は、元の名前に戻す。
+            // 戻せなかったときは、退避ファイルが唯一の元データになるため削除しない。
+            if (!File.Exists(path)) TryMoveFile(backupPath, path);
+            throw;
+        }
+        finally
+        {
+            TryDeleteFile(tempPath);
+        }
+        TryDeleteFile(backupPath);
+    }
+
+    private static string NewWorkPath(string path, string extension)
+    {
+        return path + "." + Guid.NewGuid().ToString("N") + extension;
+    }
+
+    private static void WriteJsonFile(string path, object data)
     {
         File.WriteAllText(path, new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
+    }
+
+    // 後始末用。ここでの失敗は、保存の結果や元の例外を変えないよう無視する。
+    private static void TryDeleteFile(string path)
+    {
+        try { File.Delete(path); } catch (Exception) { }
+    }
+
+    private static void TryMoveFile(string from, string to)
+    {
+        try { if (File.Exists(from)) File.Move(from, to); } catch (Exception) { }
     }
 
     // ---------------------------------------------------------
